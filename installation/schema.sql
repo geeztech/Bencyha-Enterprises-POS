@@ -66,8 +66,8 @@ CREATE TABLE IF NOT EXISTS `stock_counts` (
     `id`         INT UNSIGNED  NOT NULL AUTO_INCREMENT,
     `sheet_id`   INT UNSIGNED  NOT NULL,
     `product_id` INT UNSIGNED  NOT NULL,
-    `received`   INT           NOT NULL DEFAULT 0,
-    `closing`    INT           NOT NULL DEFAULT 0,
+    `received`   DECIMAL(10,2) NOT NULL DEFAULT 0,  -- halves allowed (2.5 packs)
+    `closing`    DECIMAL(10,2) NOT NULL DEFAULT 0,
     `unit_price` DECIMAL(10,2) NOT NULL DEFAULT 0,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_stock_counts_sheet_product` (`sheet_id`, `product_id`),
@@ -97,12 +97,13 @@ CREATE TABLE IF NOT EXISTS `ci_sessions` (
     KEY `ci_sessions_timestamp` (`timestamp`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Starting product list. Prices start at 0: the owner sets them on the Products page.
-INSERT IGNORE INTO `products` (`name`, `sort_order`) VALUES
-    ('200ml', 10), ('300ml', 20), ('500ml', 30),
-    ('350ml PET', 40), ('500ml PET', 50), ('1 Litre PET', 60), ('2 Litre PET', 70),
-    ('500ml Dasani', 80), ('1 Litre Dasani', 90),
-    ('1 Litre Minute Maid', 100), ('400ml Minute Maid', 110),
-    ('400ml Predator', 120), ('400ml Predator Mayhem', 130), ('400ml Powerplay', 140), ('400ml Charged', 150),
-    ('Monster 4-Pack', 160), ('Monster Carton', 170),
-    ('500ml Keringet', 180), ('1 Litre Keringet', 190), ('18.9 Litre Keringet', 200);
+-- Starting product list with selling prices (per unit counted on the sheet).
+-- Products at 0 have no price yet: the owner sets them on the Products page.
+INSERT IGNORE INTO `products` (`name`, `unit_price`, `sort_order`) VALUES
+    ('200ml', 370, 10), ('300ml', 780, 20), ('500ml', 1200, 30),
+    ('350ml PET', 1000, 40), ('500ml PET', 0, 50), ('1 Litre PET', 1050, 60), ('2 Litre PET', 1055, 70),
+    ('500ml Dasani', 650, 80), ('1 Litre Dasani', 580, 90),
+    ('1 Litre Minute Maid', 1600, 100), ('400ml Minute Maid', 0, 110),
+    ('400ml Predator', 0, 120), ('400ml Predator Mayhem', 650, 130), ('400ml Powerplay', 650, 140), ('400ml Charged', 0, 150),
+    ('Monster 4-Pack', 800, 160), ('Monster Carton', 4800, 170),
+    ('500ml Keringet', 1715, 180), ('1 Litre Keringet', 950, 190), ('18.9 Litre Keringet', 575, 200);

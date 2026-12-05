@@ -38,16 +38,16 @@ $date  = $report['date'];
         <?php foreach ($report['lines'] as $line): ?>
             <tr<?php echo $line['sold'] !== NULL && $line['sold'] < 0 ? ' class="row-danger"' : ''; ?>>
                 <td><?php echo e($line['name']); ?></td>
-                <td class="num"><?php echo $line['opening'] === NULL ? '&mdash;' : e(number_format($line['opening'])); ?></td>
-                <td class="num"><?php echo e(number_format($line['received'])); ?></td>
-                <td class="num"><?php echo $line['closing'] === NULL ? '&mdash;' : e(number_format($line['closing'])); ?></td>
-                <td class="num"><strong><?php echo $line['sold'] === NULL ? '&mdash;' : e(number_format($line['sold'])); ?></strong></td>
+                <td class="num"><?php echo $line['opening'] === NULL ? '&mdash;' : e(qty($line['opening'])); ?></td>
+                <td class="num"><?php echo e(qty($line['received'])); ?></td>
+                <td class="num"><?php echo $line['closing'] === NULL ? '&mdash;' : e(qty($line['closing'])); ?></td>
+                <td class="num"><strong><?php echo $line['sold'] === NULL ? '&mdash;' : e(qty($line['sold'])); ?></strong></td>
                 <td class="num"><?php echo e(money($line['unit_price'])); ?></td>
                 <td class="num"><?php echo e(money($line['value'])); ?></td>
             </tr>
         <?php endforeach; ?>
         </tbody>
-        <tfoot><tr><th colspan="4">Total</th><th class="num"><?php echo e(number_format($report['totals']['units_sold'])); ?></th><th></th><th class="num"><?php echo e(money($report['totals']['sales_value'])); ?></th></tr></tfoot>
+        <tfoot><tr><th colspan="4">Total</th><th class="num"><?php echo e(qty($report['totals']['units_sold'])); ?></th><th></th><th class="num"><?php echo e(money($report['totals']['sales_value'])); ?></th></tr></tfoot>
     </table></div>
 </section>
 

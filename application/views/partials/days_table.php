@@ -20,7 +20,7 @@
                     <?php if ( ! $day['has_previous']): ?><span class="badge badge-warning">Starting count</span><?php endif; ?>
                     <?php if ($day['warnings']): ?><span class="badge badge-danger" title="Some counts do not add up">Check counts</span><?php endif; ?>
                 </td>
-                <td class="num"><?php echo e(number_format($day['totals']['units_sold'])); ?></td>
+                <td class="num"><?php echo e(qty($day['totals']['units_sold'])); ?></td>
                 <td class="num"><?php echo e(money($day['totals']['sales_value'])); ?></td>
                 <td class="num"><?php echo e(money($day['totals']['expenses'])); ?></td>
                 <td class="num"><strong><?php echo e(money($day['totals']['money_received'])); ?></strong></td>

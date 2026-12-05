@@ -62,7 +62,7 @@ class Daily_stock extends Authenticated_Controller
         $received = $this->quantities('received');
         $expenses = $this->posted_expenses();
         if ($closing === NULL || $received === NULL || $expenses === NULL) {
-            $this->redirect_with_flash(self::ROUTE . '/entry/' . $date, 'Stock must be whole numbers and amounts must be 0 or more', self::FLASH_ERROR);
+            $this->redirect_with_flash(self::ROUTE . '/entry/' . $date, 'Stock must be whole or half numbers (e.g. 3 or 2.5) and amounts must be 0 or more', self::FLASH_ERROR);
         }
         if (empty($closing)) {
             $this->redirect_with_flash(self::ROUTE . '/entry/' . $date, 'Enter the closing stock of the products', self::FLASH_ERROR);
@@ -118,7 +118,8 @@ class Daily_stock extends Authenticated_Controller
     }
 
     /**
-     * product_id => whole number >= 0; blank fields skipped; NULL if any is invalid.
+     * product_id => quantity >= 0 in whole or half units (e.g. 2.5 packs);
+     * blank fields skipped; NULL if any is invalid.
      */
     private function quantities($field)
     {
@@ -128,10 +129,10 @@ class Daily_stock extends Authenticated_Controller
             if ($value === '') {
                 continue;
             }
-            if ( ! ctype_digit($value) || ! ctype_digit((string) $product_id) || strlen($value) > 9) {
+            if ( ! preg_match('/^\d{1,7}(\.(0+|50*))?$/', $value) || ! ctype_digit((string) $product_id)) {
                 return NULL;
             }
-            $quantities[(int) $product_id] = (int) $value;
+            $quantities[(int) $product_id] = (float) $value;
         }
         return $quantities;
     }

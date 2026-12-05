@@ -33,8 +33,8 @@ class Daily_stock_calculator
             $id    = (int) $product['id'];
             $count = isset($counts[$id]) ? $counts[$id] : array();
 
-            $received = isset($count['received']) ? (int) $count['received'] : 0;
-            $closing  = isset($count['closing']) ? (int) $count['closing'] : NULL;
+            $received = isset($count['received']) ? (float) $count['received'] : 0.0;
+            $closing  = isset($count['closing']) ? (float) $count['closing'] : NULL;
             $price    = isset($count['unit_price']) ? (float) $count['unit_price'] : (float) $product['unit_price'];
             $opening  = $has_previous ? (isset($previous[$id]) ? $previous[$id] : 0) : NULL;
             $sold     = ($opening !== NULL && $closing !== NULL) ? $opening + $received - $closing : NULL;
@@ -45,8 +45,8 @@ class Daily_stock_calculator
                 $totals['sales_value'] += $value;
                 if ($sold < 0) {
                     $warnings[] = sprintf(
-                        '%s: closing stock (%d) is more than opening + received (%d). Recount or check the stock received.',
-                        $product['name'], $closing, $opening + $received
+                        '%s: closing stock (%s) is more than opening + received (%s). Recount or check the stock received.',
+                        $product['name'], qty($closing), qty($opening + $received)
                     );
                 }
             }

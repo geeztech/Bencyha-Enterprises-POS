@@ -8,7 +8,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 */
 $config['business_name'] = 'Bencyha Enterprises';
 $config['app_name']      = 'Bencyha Enterprises';
-$config['app_version']   = '1.0.0';
+$config['app_version']   = '1.1.0';
 $config['currency']      = 'Ksh';
 
 $config['app_author']        = 'Cynthia Akhangwa';

@@ -46,6 +46,8 @@ installation/nginx/         Nginx configs (Nginx ignores .htaccess)
 - Only raw counts are stored; everything else is recalculated on read, so fixing an earlier day fixes the next.
 - The first sheet ever is the starting count (no sales). A missing count on the previous sheet counts as 0.
 - Each count stores the product price at save time; re-saving a day applies current prices.
+- Quantities may be halves (DECIMAL(10,2), validated as N or N.5), e.g. half a pack of 500ml Dasani.
+- Existing databases: run `installation/updates/*.sql` in order after updating the code.
 - Employees may edit today and `employee_days_back` days before; the owner any past date; only the owner deletes.
 - Products used on a sheet are hidden, never deleted. There must always be one active owner.
 - Dates use Africa/Nairobi (set in `index.php`), not the PC clock.

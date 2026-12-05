@@ -65,3 +65,12 @@ if ( ! function_exists('is_valid_date')) {
         return checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]);
     }
 }
+
+if ( ! function_exists('qty')) {
+    /** Stock quantity: "12", "2.5" (halves are allowed, e.g. half a pack). */
+    function qty($quantity)
+    {
+        $quantity = round((float) $quantity, 2);
+        return floor($quantity) == $quantity ? number_format($quantity) : rtrim(rtrim(number_format($quantity, 2), '0'), '.');
+    }
+}

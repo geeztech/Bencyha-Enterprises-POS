@@ -4,7 +4,7 @@ Daily stock and money tracking for **Bencyha Enterprises**.
 
 **Author:** Cynthia Akhangwa (techCynthia)
 **Contact:** [milliecynthia518@gmail.com](mailto:milliecynthia518@gmail.com)
-**Version:** 1.0.0
+**Version:** 1.1.0
 
 ## What it does
 

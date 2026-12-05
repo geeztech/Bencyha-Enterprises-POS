@@ -14,7 +14,7 @@ $cards = array(
 <div class="cards">
     <?php foreach ($cards as $key => $card): ?>
         <div class="card stat <?php echo $card[1]; ?>">
-            <div class="stat-value" data-total="<?php echo $key; ?>"><?php echo e($key === 'units_sold' ? number_format($totals[$key]) : money($totals[$key])); ?></div>
+            <div class="stat-value" data-total="<?php echo $key; ?>"><?php echo e($key === 'units_sold' ? qty($totals[$key]) : money($totals[$key])); ?></div>
             <div class="stat-label"><?php echo e($card[0]); ?></div>
         </div>
     <?php endforeach; ?>

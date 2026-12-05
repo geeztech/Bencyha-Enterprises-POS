@@ -16,6 +16,11 @@
         return Math.round(value).toLocaleString('en-US');
     }
 
+    /** Quantities may be halves (2.5 packs). */
+    function formatQuantity(value) {
+        return (Math.round(value * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+
     /**
      * Daily sheet: recalculate sold, value and the day's money while typing.
      * sold = opening + received - closing; money received = sales - expenses.
@@ -39,7 +44,7 @@
             }
             var sold = number(opening) + number(line.querySelector('.js-received').value) - number(closing);
             var value = sold * number(line.getAttribute('data-price'));
-            soldCell.textContent = formatNumber(sold);
+            soldCell.textContent = formatQuantity(sold);
             valueCell.textContent = currency + formatNumber(value);
             line.classList.toggle('row-danger', sold < 0);
             totals.units_sold += sold;
@@ -53,7 +58,7 @@
 
         form.querySelectorAll('[data-total]').forEach(function (element) {
             var key = element.getAttribute('data-total');
-            element.textContent = (key === 'units_sold' ? '' : currency) + formatNumber(totals[key]);
+            element.textContent = key === 'units_sold' ? formatQuantity(totals[key]) : currency + formatNumber(totals[key]);
         });
     }
 

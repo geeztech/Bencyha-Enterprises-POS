@@ -37,20 +37,20 @@ if (empty($expenses)) {
 
 <section class="card">
     <h2>Stock count</h2>
-    <p class="muted">Count what is left at the end of the day and type it under <strong>Closing stock</strong>. Fill <strong>Received</strong> only if new stock came in today.</p>
+    <p class="muted">Count what is left at the end of the day and type it under <strong>Closing stock</strong>. Fill <strong>Received</strong> only if new stock came in today. Halves are allowed (e.g. 2.5 for two and a half packs).</p>
     <div class="table-wrap"><table class="sheet">
         <thead>
             <tr><th>Product</th><th class="num">Price</th><th class="num">Opening</th><th>Received</th><th>Closing stock *</th><th class="num">Sold</th><th class="num">Value</th></tr>
         </thead>
         <tbody>
         <?php foreach ($report['lines'] as $line): ?>
-            <tr class="js-stock-line" data-opening="<?php echo $line['opening'] === NULL ? '' : (int) $line['opening']; ?>" data-price="<?php echo e($line['unit_price']); ?>">
+            <tr class="js-stock-line" data-opening="<?php echo $line['opening'] === NULL ? '' : (float) $line['opening']; ?>" data-price="<?php echo e($line['unit_price']); ?>">
                 <td><?php echo e($line['name']); ?></td>
                 <td class="num"><?php echo e(money($line['unit_price'])); ?></td>
-                <td class="num"><?php echo $line['opening'] === NULL ? '&mdash;' : e(number_format($line['opening'])); ?></td>
-                <td><input type="number" min="0" step="1" inputmode="numeric" class="js-received" name="received[<?php echo (int) $line['product_id']; ?>]" value="<?php echo $line['received'] ? (int) $line['received'] : ''; ?>" placeholder="0"></td>
-                <td><input type="number" min="0" step="1" inputmode="numeric" required class="js-closing" name="closing[<?php echo (int) $line['product_id']; ?>]" value="<?php echo $line['closing'] === NULL ? '' : (int) $line['closing']; ?>"></td>
-                <td class="num js-sold"><?php echo $line['sold'] === NULL ? '&mdash;' : e(number_format($line['sold'])); ?></td>
+                <td class="num"><?php echo $line['opening'] === NULL ? '&mdash;' : e(qty($line['opening'])); ?></td>
+                <td><input type="number" min="0" step="0.5" inputmode="decimal" class="js-received" name="received[<?php echo (int) $line['product_id']; ?>]" value="<?php echo $line['received'] ? (float) $line['received'] : ''; ?>" placeholder="0"></td>
+                <td><input type="number" min="0" step="0.5" inputmode="decimal" required class="js-closing" name="closing[<?php echo (int) $line['product_id']; ?>]" value="<?php echo $line['closing'] === NULL ? '' : (float) $line['closing']; ?>"></td>
+                <td class="num js-sold"><?php echo $line['sold'] === NULL ? '&mdash;' : e(qty($line['sold'])); ?></td>
                 <td class="num js-value"><?php echo e(money($line['value'])); ?></td>
             </tr>
         <?php endforeach; ?>

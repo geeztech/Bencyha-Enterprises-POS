@@ -45,7 +45,7 @@ class Sheet_model extends MY_Model
     public function closing_counts($sheet_id)
     {
         return array_map(function ($row) {
-            return (int) $row['closing'];
+            return (float) $row['closing'];
         }, $this->counts($sheet_id));
     }
 
