@@ -1,0 +1,14 @@
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# CodeIgniter runtime
+application/logs/*
+!application/logs/index.html
+application/cache/*
+!application/cache/index.html
+
+# Local environment
+.env

@@ -1,0 +1,61 @@
+# Bencyha Enterprises
+Author: Cynthia Akhangwa (techCynthia), milliecynthia518@gmail.com
+
+Daily stock and money tracking for Bencyha Enterprises. CodeIgniter 3.1.11 on PHP 8.1, MySQL database `bencyha`,
+served by Laragon's Nginx at `http://localhost/bencyha-enterprises/` (alias) or `http://bencyha-enterprises.com/`.
+Separate from the Becycha Stores project: own database, own users, own git history.
+
+## Commands
+
+```
+# lint (Laragon PHP; -n skips php.ini)
+/c/laragon/bin/php/php-8.1.10-Win32-vs16-x64/php.exe -n -l <file>
+# database
+/c/laragon/bin/mysql/mysql-8.0.30-winx64/bin/mysql.exe -uroot bencyha
+# reload Nginx after changing installation/nginx/* copies
+cd /c/laragon/bin/nginx/nginx-1.22.0 && ./nginx.exe -t -p . && ./nginx.exe -s reload -p .
+```
+
+## Architecture
+
+```
+application/
+  config/app.php            business name, currency, expense categories, employee_days_back
+  core/MY_Controller.php    flash redirects, posted(), render(view, title, data, layout)
+       Authenticated_Controller  login guard ($allowed_roles), require_owner()
+       Owner_Controller          owner-only pages
+       MY_Model.php              table, fillable whitelist, all/find/find_by/create/update/delete/value_taken
+  libraries/Auth.php        login (username + password_hash), logout, login history, roles owner|employee
+  libraries/Daily_stock_calculator.php   the money rules, pure PHP (no DB)
+  libraries/Daily_stock_service.php      report(date), summary(from, to), save(), delete()
+  models/                   User, Login_history, Product, Sheet (stock_sheets + stock_counts + sheet_expenses)
+  controllers/              Login (login, logout, first-run setup), Dashboard, Daily_stock, Products,
+                            Employees, Login_history, Account
+  helpers/app_helper.php    e(), money(), long_date(), is_current(), partial(), is_valid_date()
+  views/layouts/            app (signed in) and guest (login, setup)
+  views/partials/           reusable pieces rendered with partial() in an isolated scope
+  views/pages/<controller>/ page views
+assets/app.css, app.js      all styles and behaviour (no frameworks; js-* classes + data-* attributes)
+installation/schema.sql     full schema + starting products (idempotent)
+installation/nginx/         Nginx configs (Nginx ignores .htaccess)
+```
+
+## Business rules
+
+- `sold = previous sheet's closing + received - closing`; `value = sold x unit_price`; `money received = sales - expenses`.
+- Only raw counts are stored; everything else is recalculated on read, so fixing an earlier day fixes the next.
+- The first sheet ever is the starting count (no sales). A missing count on the previous sheet counts as 0.
+- Each count stores the product price at save time; re-saving a day applies current prices.
+- Employees may edit today and `employee_days_back` days before; the owner any past date; only the owner deletes.
+- Products used on a sheet are hidden, never deleted. There must always be one active owner.
+- Dates use Africa/Nairobi (set in `index.php`), not the PC clock.
+
+## Conventions
+
+- Thin controllers; rules in libraries/models. No database access in views.
+- Escape all output with `e()`. Every state change is a POST with CSRF (`form_open()` adds the token).
+- No inline scripts in views. Schema changes: add a new file in `installation/` and keep `schema.sql` in sync.
+
+## Git
+
+Commit as the repository-local identity (Techcynthia Akhangwa <milliecynthia518@gmail.com>). Never use the global identity.

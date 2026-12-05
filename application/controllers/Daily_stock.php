@@ -1,0 +1,165 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+/**
+ * Key in the closing count of every product and the day's expenses;
+ * sales and money received are calculated automatically.
+ *
+ * Employees may key in today and the last few days (config/app.php,
+ * employee_days_back); the owner may edit any past date.
+ */
+class Daily_stock extends Authenticated_Controller
+{
+    const ROUTE = 'daily-stock';
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->load->library('daily_stock_service');
+    }
+
+    /** Month overview. */
+    public function index()
+    {
+        $month = (string) $this->input->get('month');
+        if ( ! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
+            $month = date('Y-m');
+        }
+        $from = $month . '-01';
+
+        $this->render('daily_stock/index', 'Daily Reports', array(
+            'month'          => $month,
+            'summary'        => $this->daily_stock_service->summary($from, date('Y-m-t', strtotime($from))),
+            'can_edit_today' => $this->can_edit(date('Y-m-d')),
+        ));
+    }
+
+    /** Form to key in or correct the sheet of a date. */
+    public function entry($date = NULL)
+    {
+        $date = is_valid_date($date) ? $date : date('Y-m-d');
+        if ( ! $this->can_edit($date)) {
+            $this->redirect_with_flash(self::ROUTE, 'You can only key in stock for today or recent days', self::FLASH_ERROR);
+        }
+
+        $this->render('daily_stock/entry', 'Key In Daily Stock', array(
+            'report'             => $this->daily_stock_service->report($date),
+            'expense_categories' => $this->daily_stock_service->expense_categories(),
+            'min_date'           => $this->earliest_editable_date(),
+        ));
+    }
+
+    public function save()
+    {
+        $this->require_post();
+
+        $date = (string) $this->input->post('sheet_date');
+        if ( ! is_valid_date($date) || ! $this->can_edit($date)) {
+            $this->redirect_with_flash(self::ROUTE . '/entry', 'Choose today or a recent date you are allowed to edit', self::FLASH_ERROR);
+        }
+
+        $closing  = $this->quantities('closing');
+        $received = $this->quantities('received');
+        $expenses = $this->posted_expenses();
+        if ($closing === NULL || $received === NULL || $expenses === NULL) {
+            $this->redirect_with_flash(self::ROUTE . '/entry/' . $date, 'Stock must be whole numbers and amounts must be 0 or more', self::FLASH_ERROR);
+        }
+        if (empty($closing)) {
+            $this->redirect_with_flash(self::ROUTE . '/entry/' . $date, 'Enter the closing stock of the products', self::FLASH_ERROR);
+        }
+
+        $notes = substr(trim((string) $this->input->post('notes')), 0, 255);
+        if ( ! $this->daily_stock_service->save($date, $closing, $received, $expenses, $notes, $this->auth->user())) {
+            $this->redirect_with_flash(self::ROUTE . '/entry/' . $date, 'The sheet could not be saved, please try again', self::FLASH_ERROR);
+        }
+        $this->redirect_with_flash(self::ROUTE . '/view/' . $date, 'Daily stock saved');
+    }
+
+    /** Calculated report of a date. */
+    public function view($date = NULL)
+    {
+        $date   = is_valid_date($date) ? $date : date('Y-m-d');
+        $report = $this->daily_stock_service->report($date);
+        if ( ! $report['sheet']) {
+            $this->redirect_with_flash(self::ROUTE, 'Nothing has been keyed in for ' . long_date($date), self::FLASH_ERROR);
+        }
+
+        $this->render('daily_stock/view', 'Daily Report', array(
+            'report'             => $report,
+            'expense_categories' => $this->daily_stock_service->expense_categories(),
+            'can_edit'           => $this->can_edit($date),
+        ));
+    }
+
+    public function delete($date = NULL)
+    {
+        $this->require_post();
+        $this->require_owner();
+        if (is_valid_date($date)) {
+            $this->daily_stock_service->delete($date);
+        }
+        $this->redirect_with_flash(self::ROUTE, 'Day deleted');
+    }
+
+    /** Owner: any date up to today. Employees: the last few days only. */
+    private function can_edit($date)
+    {
+        $earliest = $this->earliest_editable_date();
+        return $date <= date('Y-m-d') && ($earliest === NULL || $date >= $earliest);
+    }
+
+    /** NULL = no limit */
+    private function earliest_editable_date()
+    {
+        if ($this->auth->is_owner()) {
+            return NULL;
+        }
+        return date('Y-m-d', strtotime('-' . (int) config_item('employee_days_back') . ' days'));
+    }
+
+    /**
+     * product_id => whole number >= 0; blank fields skipped; NULL if any is invalid.
+     */
+    private function quantities($field)
+    {
+        $quantities = array();
+        foreach ((array) $this->input->post($field) as $product_id => $value) {
+            $value = trim((string) $value);
+            if ($value === '') {
+                continue;
+            }
+            if ( ! ctype_digit($value) || ! ctype_digit((string) $product_id) || strlen($value) > 9) {
+                return NULL;
+            }
+            $quantities[(int) $product_id] = (int) $value;
+        }
+        return $quantities;
+    }
+
+    /**
+     * Expense rows that have an amount; NULL if a category or amount is invalid.
+     */
+    private function posted_expenses()
+    {
+        $categories = $this->daily_stock_service->expense_categories();
+        $expenses   = array();
+
+        foreach ((array) $this->input->post('expenses') as $row) {
+            $row    = (array) $row;
+            $amount = isset($row['amount']) ? trim((string) $row['amount']) : '';
+            if ($amount === '') {
+                continue;
+            }
+            $category = isset($row['category']) ? (string) $row['category'] : '';
+            if ( ! isset($categories[$category]) || ! is_numeric($amount) || (float) $amount < 0 || (float) $amount > 99999999) {
+                return NULL;
+            }
+            $expenses[] = array(
+                'category' => $category,
+                'amount'   => round((float) $amount, 2),
+                'note'     => substr(trim(isset($row['note']) ? (string) $row['note'] : ''), 0, 255),
+            );
+        }
+        return $expenses;
+    }
+}
