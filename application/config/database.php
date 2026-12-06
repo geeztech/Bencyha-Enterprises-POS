@@ -32,3 +32,9 @@ $db['default'] = array(
     'save_queries' => (ENVIRONMENT === 'development'),
 );
 unset($env);
+
+// On a web host without environment variables, put the host's database
+// details in application/config/database.local.php (see database.local.example.php).
+if (is_file(__DIR__ . '/database.local.php')) {
+    include __DIR__ . '/database.local.php';
+}

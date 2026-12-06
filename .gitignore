@@ -12,3 +12,4 @@ application/cache/*
 
 # Local environment
 .env
+application/config/database.local.php
