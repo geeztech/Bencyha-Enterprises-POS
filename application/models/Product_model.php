@@ -7,7 +7,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class Product_model extends MY_Model
 {
     protected $table         = 'products';
-    protected $fillable      = array('name', 'unit_price', 'sort_order', 'is_active');
+    protected $fillable      = array('name', 'unit_price', 'returnable', 'sort_order', 'is_active');
     protected $default_order = 'sort_order ASC, name ASC';
 
     /**

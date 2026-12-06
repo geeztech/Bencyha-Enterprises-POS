@@ -4,13 +4,18 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Builds daily reports and saves daily sheets.
  *
- * Only raw counts are stored; sales and money are always recalculated, so
- * correcting an earlier day automatically corrects the day after it.
+ * Only what staff key in is stored. Opening stock, sales, money and empty
+ * crates are recalculated by walking the sheets in date order (each day
+ * starts from the previous day's result), so correcting an earlier day
+ * automatically corrects every later day.
  */
 class Daily_stock_service
 {
     /** @var CI_Controller */
     private $ci;
+
+    /** @var array|null products rows keyed by id (loaded once) */
+    private $products;
 
     public function __construct()
     {
@@ -30,47 +35,40 @@ class Daily_stock_service
      */
     public function report($date)
     {
-        $sheets   = $this->ci->sheet_model;
-        $sheet    = $sheets->find_by_date($date);
-        $previous = $sheets->previous_before($date);
-        $counts   = $sheet ? $sheets->counts($sheet['id']) : array();
-        $expenses = $sheet ? $sheets->expenses($sheet['id']) : array();
+        $days = $this->calculate_days($date);
+        if (isset($days[$date])) {
+            return $days[$date];
+        }
 
-        $result = $this->ci->daily_stock_calculator->calculate(
-            $this->ci->product_model->for_sheet(array_keys($counts)),
-            $previous ? $sheets->closing_counts($previous['id']) : NULL,
-            $counts,
-            $expenses
-        );
-
-        return array_merge($result, array(
-            'date'          => $date,
-            'sheet'         => $sheet,
-            'previous_date' => $previous ? $previous['sheet_date'] : NULL,
-            'expenses'      => $expenses,
-        ));
+        // Nothing saved for this date yet: start from the last saved day.
+        $previous = empty($days) ? NULL : end($days);
+        return $this->build_day($date, NULL, array(), array(), array(), $previous);
     }
 
     /**
-     * Per-day totals between two dates (newest first) plus their sum.
+     * Per-day totals between two dates (newest first) plus the period totals.
+     * Empties in store is a balance, so the period shows the latest day's value.
      */
     public function summary($from, $to)
     {
         $days  = array();
-        $total = array('units_sold' => 0, 'sales_value' => 0.0, 'expenses' => 0.0, 'money_received' => 0.0);
+        $total = array('units_sold' => 0.0, 'sales_value' => 0.0, 'expenses' => 0.0, 'money_received' => 0.0, 'empties' => 0.0, 'empties_in_store' => 0.0);
 
-        foreach ($this->ci->sheet_model->between($from, $to) as $sheet) {
-            $report = $this->report($sheet['sheet_date']);
-            $days[] = array(
-                'date'         => $sheet['sheet_date'],
-                'entered_by'   => $sheet['entered_by_name'],
-                'totals'       => $report['totals'],
-                'has_previous' => $report['has_previous'],
-                'warnings'     => count($report['warnings']),
-            );
-            foreach ($total as $key => $value) {
-                $total[$key] = $value + $report['totals'][$key];
+        foreach ($this->calculate_days($to) as $date => $day) {
+            if ($date < $from) {
+                continue;
             }
+            $days[] = array(
+                'date'         => $date,
+                'entered_by'   => $day['sheet']['entered_by_name'],
+                'totals'       => $day['totals'],
+                'has_previous' => $day['has_previous'],
+                'warnings'     => count($day['warnings']),
+            );
+            foreach (array('units_sold', 'sales_value', 'expenses', 'money_received', 'empties') as $key) {
+                $total[$key] += $day['totals'][$key];
+            }
+            $total['empties_in_store'] = $day['totals']['empties_in_store'];
         }
 
         return array('days' => array_reverse($days), 'total' => $total);
@@ -79,34 +77,125 @@ class Daily_stock_service
     /**
      * Save the sheet of a date. Each count stores the current price, so later
      * price changes do not alter past days (re-saving a day applies new prices).
+     * Opening stock and opening empties are only kept on the first sheet.
      *
-     * @param array $closing  product_id => closing count
-     * @param array $received product_id => quantity received
-     * @param array $expenses rows of [category, amount, note]
+     * @param array $input closing, received, opening, empties_opening, empties_collected
+     *                     (each product_id => quantity), expenses, deliveries
      */
-    public function save($date, array $closing, array $received, array $expenses, $notes, array $author)
+    public function save($date, array $input, $notes, array $author)
     {
+        $is_first = ! $this->ci->sheet_model->has_sheet_before($date);
         $existing = $this->ci->sheet_model->find_by_date($date);
         $counted  = $existing ? array_keys($this->ci->sheet_model->counts($existing['id'])) : array();
-        $counts   = array();
+        $value    = function ($field, $id, $default) use ($input) {
+            return isset($input[$field][$id]) ? $input[$field][$id] : $default;
+        };
 
+        $counts = array();
         foreach ($this->ci->product_model->for_sheet($counted) as $product) {
             $id = (int) $product['id'];
-            if (isset($closing[$id])) {
-                $counts[$id] = array(
-                    'received'   => isset($received[$id]) ? $received[$id] : 0,
-                    'closing'    => $closing[$id],
-                    'unit_price' => $product['unit_price'],
-                );
+            if ( ! isset($input['closing'][$id])) {
+                continue;
             }
+            $returnable  = ! empty($product['returnable']);
+            $counts[$id] = array(
+                'opening'           => $is_first ? $value('opening', $id, NULL) : NULL,
+                'received'          => $value('received', $id, 0),
+                'closing'           => $input['closing'][$id],
+                'unit_price'        => $product['unit_price'],
+                'empties_opening'   => $is_first && $returnable ? $value('empties_opening', $id, 0) : NULL,
+                'empties_collected' => $returnable ? $value('empties_collected', $id, 0) : 0,
+            );
         }
 
-        return $this->ci->sheet_model->save_day($date, $counts, $expenses, $author, $notes);
+        return $this->ci->sheet_model->save_day($date, $counts, $input['expenses'], $input['deliveries'], $author, $notes);
     }
 
     public function delete($date)
     {
         $sheet = $this->ci->sheet_model->find_by_date($date);
         return $sheet ? $this->ci->sheet_model->delete($sheet['id']) : FALSE;
+    }
+
+    /**
+     * Calculate every saved day up to $to, oldest first: date => day.
+     */
+    private function calculate_days($to)
+    {
+        $sheets = $this->ci->sheet_model->up_to($to);
+        $ids    = array_map('intval', array_column($sheets, 'id'));
+
+        $counts     = $this->ci->sheet_model->children(Sheet_model::COUNTS_TABLE, $ids);
+        $expenses   = $this->ci->sheet_model->children(Sheet_model::EXPENSES_TABLE, $ids);
+        $deliveries = $this->ci->sheet_model->children(Sheet_model::DELIVERIES_TABLE, $ids);
+
+        $days     = array();
+        $previous = NULL;
+        foreach ($sheets as $sheet) {
+            $id       = (int) $sheet['id'];
+            $previous = $this->build_day(
+                $sheet['sheet_date'],
+                $sheet,
+                array_column($counts[$id], NULL, 'product_id'),
+                $expenses[$id],
+                $deliveries[$id],
+                $previous
+            );
+            $days[$sheet['sheet_date']] = $previous;
+        }
+        return $days;
+    }
+
+    /**
+     * @param array|null $previous_day The previous calculated day (NULL = first sheet)
+     */
+    private function build_day($date, $sheet, array $counts, array $expenses, array $deliveries, $previous_day)
+    {
+        $products = $this->products_for($counts);
+        $result   = $this->ci->daily_stock_calculator->calculate(
+            $products,
+            $previous_day ? $this->carry_forward($previous_day) : NULL,
+            $counts,
+            $expenses
+        );
+
+        return array_merge($result, array(
+            'date'          => $date,
+            'sheet'         => $sheet,
+            'previous_date' => $previous_day ? $previous_day['date'] : NULL,
+            'expenses'      => $expenses,
+            'deliveries'    => $deliveries,
+        ));
+    }
+
+    /**
+     * Closing stock and empties of a day, to open the next one. A product
+     * that was not counted that day keeps its opening figure.
+     */
+    private function carry_forward(array $day)
+    {
+        $closing = array();
+        $empties = array();
+        foreach ($day['lines'] as $line) {
+            $id = $line['product_id'];
+            $closing[$id] = $line['closing'] !== NULL ? $line['closing'] : (float) $line['opening'];
+            if ($line['returnable']) {
+                $empties[$id] = $line['empties_closing'];
+            }
+        }
+        return array('closing' => $closing, 'empties' => $empties);
+    }
+
+    /**
+     * Active products, plus hidden ones that were counted on this sheet.
+     */
+    private function products_for(array $counts)
+    {
+        if ($this->products === NULL) {
+            $this->products = array_column($this->ci->product_model->all(), NULL, 'id');
+        }
+        return array_values(array_filter($this->products, function ($product) use ($counts) {
+            return $product['is_active'] || isset($counts[$product['id']]);
+        }));
     }
 }

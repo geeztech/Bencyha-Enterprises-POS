@@ -21,7 +21,7 @@
             <?php foreach ($products as $item): ?>
                 <tr>
                     <td><?php echo e($item['sort_order']); ?></td>
-                    <td><?php echo e($item['name']); ?></td>
+                    <td><?php echo e($item['name']); ?><?php if ($item['returnable']): ?> <span class="badge badge-info">Glass &middot; empties</span><?php endif; ?></td>
                     <td class="num"><?php echo e(money($item['unit_price'])); ?><?php if ((float) $item['unit_price'] <= 0): ?> <span class="badge badge-warning">Set price</span><?php endif; ?></td>
                     <td><?php echo $item['is_active'] ? '<span class="badge badge-success">Active</span>' : '<span class="badge">Hidden</span>'; ?></td>
                     <td class="actions">

@@ -58,18 +58,22 @@ class Daily_stock extends Authenticated_Controller
             $this->redirect_with_flash(self::ROUTE . '/entry', 'Choose today or a recent date you are allowed to edit', self::FLASH_ERROR);
         }
 
-        $closing  = $this->quantities('closing');
-        $received = $this->quantities('received');
-        $expenses = $this->posted_expenses();
-        if ($closing === NULL || $received === NULL || $expenses === NULL) {
-            $this->redirect_with_flash(self::ROUTE . '/entry/' . $date, 'Stock must be whole or half numbers (e.g. 3 or 2.5) and amounts must be 0 or more', self::FLASH_ERROR);
+        $input = array(
+            'expenses'   => $this->posted_expenses(),
+            'deliveries' => $this->posted_deliveries(),
+        );
+        foreach (array('opening', 'received', 'closing', 'empties_opening', 'empties_collected') as $field) {
+            $input[$field] = $this->quantities($field);
         }
-        if (empty($closing)) {
+        if (in_array(NULL, $input, TRUE)) {
+            $this->redirect_with_flash(self::ROUTE . '/entry/' . $date, 'Stock and crates must be whole or half numbers (e.g. 3 or 2.5) and amounts must be 0 or more', self::FLASH_ERROR);
+        }
+        if (empty($input['closing'])) {
             $this->redirect_with_flash(self::ROUTE . '/entry/' . $date, 'Enter the closing stock of the products', self::FLASH_ERROR);
         }
 
         $notes = substr(trim((string) $this->input->post('notes')), 0, 255);
-        if ( ! $this->daily_stock_service->save($date, $closing, $received, $expenses, $notes, $this->auth->user())) {
+        if ( ! $this->daily_stock_service->save($date, $input, $notes, $this->auth->user())) {
             $this->redirect_with_flash(self::ROUTE . '/entry/' . $date, 'The sheet could not be saved, please try again', self::FLASH_ERROR);
         }
         $this->redirect_with_flash(self::ROUTE . '/view/' . $date, 'Daily stock saved');
@@ -135,6 +139,26 @@ class Daily_stock extends Authenticated_Controller
             $quantities[(int) $product_id] = (float) $value;
         }
         return $quantities;
+    }
+
+    /**
+     * Delivery documents of the stock received; rows without an invoice or
+     * delivery number are ignored.
+     */
+    private function posted_deliveries()
+    {
+        $deliveries = array();
+        foreach ((array) $this->input->post('deliveries') as $row) {
+            $row      = (array) $row;
+            $delivery = array();
+            foreach (array('invoice_number' => 50, 'delivery_number' => 50, 'note' => 255) as $field => $max_length) {
+                $delivery[$field] = substr(trim(isset($row[$field]) ? (string) $row[$field] : ''), 0, $max_length);
+            }
+            if ($delivery['invoice_number'] !== '' || $delivery['delivery_number'] !== '') {
+                $deliveries[] = $delivery;
+            }
+        }
+        return $deliveries;
     }
 
     /**

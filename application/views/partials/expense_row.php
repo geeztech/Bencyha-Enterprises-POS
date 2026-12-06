@@ -8,7 +8,7 @@
  */
 $prefix = 'expenses[' . $index . ']';
 ?>
-<tr class="js-expense-row">
+<tr class="js-row">
     <td>
         <select name="<?php echo e($prefix); ?>[category]">
             <?php foreach ($categories as $key => $label): ?>
@@ -18,5 +18,5 @@ $prefix = 'expenses[' . $index . ']';
     </td>
     <td><input type="number" min="0" step="0.01" inputmode="decimal" class="js-expense-amount" name="<?php echo e($prefix); ?>[amount]" value="<?php echo e($expense['amount'] === '' ? '' : (float) $expense['amount']); ?>" placeholder="0"></td>
     <td><input type="text" maxlength="255" name="<?php echo e($prefix); ?>[note]" value="<?php echo e($expense['note']); ?>"></td>
-    <td><button type="button" class="btn btn-icon js-remove-expense" title="Remove">&times;</button></td>
+    <td><button type="button" class="btn btn-icon js-remove-row" title="Remove">&times;</button></td>
 </tr>

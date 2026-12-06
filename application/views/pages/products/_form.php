@@ -15,6 +15,12 @@ $value = function ($field, $default = '') use ($product) {
 <label>Position on the sheet <small class="muted">(smaller numbers first)</small>
     <input type="number" name="sort_order" step="1" value="<?php echo e($value('sort_order', '0')); ?>">
 </label>
+<label>Packaging
+    <select name="returnable">
+        <option value="0"<?php echo (string) $value('returnable', '0') === '0' ? ' selected' : ''; ?>>Not returnable (plastic, cans, cartons)</option>
+        <option value="1"<?php echo (string) $value('returnable', '0') === '1' ? ' selected' : ''; ?>>Glass bottles in returnable crates (track empties)</option>
+    </select>
+</label>
 <label>Status
     <select name="is_active">
         <option value="1"<?php echo (string) $value('is_active', '1') === '1' ? ' selected' : ''; ?>>Active (on the daily sheet)</option>

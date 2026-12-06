@@ -21,17 +21,27 @@
         return (Math.round(value * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
     }
 
+    /** Opening of a line: typed in on the first sheet, otherwise carried over. */
+    function openingOf(line, inputClass) {
+        var input = line.querySelector(inputClass);
+        return input ? input.value : line.getAttribute('data-opening');
+    }
+
     /**
-     * Daily sheet: recalculate sold, value and the day's money while typing.
-     * sold = opening + received - closing; money received = sales - expenses.
-     * The server does the same calculation when the sheet is saved.
+     * Daily sheet: recalculate while typing (the server does the same on save).
+     *   sold    = (opening + received) - closing
+     *   value   = sold x price
+     *   money received = value of sales - expenses
+     *   empties = all glass crates sold (200ml + 300ml + 500ml)
+     *   empties in store = opening empties + empties - empties collected
      */
     function recalculate(form) {
         var currency = form.getAttribute('data-currency') + ' ';
-        var totals = { units_sold: 0, sales_value: 0, expenses: 0 };
+        var totals = { units_sold: 0, sales_value: 0, expenses: 0, empties: 0, empties_in_store: 0 };
+        var soldByProduct = {};
 
         form.querySelectorAll('.js-stock-line').forEach(function (line) {
-            var opening = line.getAttribute('data-opening');
+            var opening = openingOf(line, '.js-opening');
             var closing = line.querySelector('.js-closing').value;
             var soldCell = line.querySelector('.js-sold');
             var valueCell = line.querySelector('.js-value');
@@ -42,13 +52,36 @@
                 line.classList.remove('row-danger');
                 return;
             }
-            var sold = number(opening) + number(line.querySelector('.js-received').value) - number(closing);
+            var sold = (number(opening) + number(line.querySelector('.js-received').value)) - number(closing);
             var value = sold * number(line.getAttribute('data-price'));
             soldCell.textContent = formatQuantity(sold);
             valueCell.textContent = currency + formatNumber(value);
             line.classList.toggle('row-danger', sold < 0);
+            soldByProduct[line.getAttribute('data-product')] = sold;
             totals.units_sold += sold;
             totals.sales_value += value;
+        });
+
+        var emptiesSums = { opening: 0, collected: 0 };
+        form.querySelectorAll('.js-empties-line').forEach(function (line) {
+            var product = line.getAttribute('data-product');
+            var collectedInput = form.querySelector('.js-empties-collected[data-product="' + product + '"]');
+            var opening = number(openingOf(line, '.js-empties-opening'));
+            var fromSales = soldByProduct[product] || 0;
+            var collected = collectedInput ? number(collectedInput.value) : 0;
+            var inStore = opening + fromSales - collected;
+
+            line.querySelector('.js-empties-sold').textContent = formatQuantity(fromSales);
+            line.querySelector('.js-empties-collected-view').textContent = formatQuantity(collected);
+            line.querySelector('.js-empties-closing').textContent = formatQuantity(inStore);
+            line.classList.toggle('row-danger', inStore < 0);
+            emptiesSums.opening += opening;
+            emptiesSums.collected += collected;
+            totals.empties += fromSales;
+            totals.empties_in_store += inStore;
+        });
+        form.querySelectorAll('[data-empties-sum]').forEach(function (element) {
+            element.textContent = formatQuantity(emptiesSums[element.getAttribute('data-empties-sum')]);
         });
 
         form.querySelectorAll('.js-expense-amount').forEach(function (input) {
@@ -58,14 +91,16 @@
 
         form.querySelectorAll('[data-total]').forEach(function (element) {
             var key = element.getAttribute('data-total');
-            element.textContent = key === 'units_sold' ? formatQuantity(totals[key]) : currency + formatNumber(totals[key]);
+            element.textContent = element.hasAttribute('data-money')
+                ? currency + formatNumber(totals[key])
+                : formatQuantity(totals[key]);
         });
     }
 
-    function addExpenseRow(form) {
-        var template = form.querySelector('.js-expense-template');
-        var html = template.innerHTML.replace(/__INDEX__/g, 'n' + Date.now());
-        form.querySelector('.js-expense-rows').insertAdjacentHTML('beforeend', html);
+    /** Add a row from the section's <template> (expenses, deliveries). */
+    function addRow(section) {
+        var html = section.querySelector('.js-row-template').innerHTML.replace(/__INDEX__/g, 'n' + Date.now());
+        section.querySelector('.js-rows').insertAdjacentHTML('beforeend', html);
     }
 
     /** Confirm, then POST (with the CSRF token) to the button's data-url. */
@@ -96,11 +131,11 @@
         if (!target) {
             return;
         }
-        if (target.matches('.js-add-expense')) {
-            addExpenseRow(target.closest('form'));
-        } else if (target.matches('.js-remove-expense')) {
+        if (target.matches('.js-add-row')) {
+            addRow(target.closest('.js-repeatable'));
+        } else if (target.matches('.js-remove-row')) {
             var form = target.closest('form');
-            target.closest('.js-expense-row').remove();
+            target.closest('.js-row').remove();
             recalculate(form);
         } else if (target.matches('.js-delete')) {
             confirmDelete(target);

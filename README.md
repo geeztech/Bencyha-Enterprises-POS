@@ -4,14 +4,16 @@ Daily stock and money tracking for **Bencyha Enterprises**.
 
 **Author:** Cynthia Akhangwa (techCynthia)
 **Contact:** [milliecynthia518@gmail.com](mailto:milliecynthia518@gmail.com)
-**Version:** 1.1.0
+**Version:** 1.2.0
 
 ## What it does
 
 - **Owner and employee logins.** The owner creates employee accounts, resets passwords and can deactivate an account.
 - **Login history.** The owner sees who logged in and out, at what time, and for how long.
-- **Daily stock sheet.** Each day, staff key in the closing stock of every product and any stock received. The date is recorded with the sheet.
-- **Automatic sales calculation.** Units sold are worked out from the previous day's count: `sold = yesterday's closing + received today - today's closing`.
+- **Daily stock sheet.** Each day, staff key in stock received and the closing stock of every product. Opening stock carries over from the previous day (typed in on the first day only).
+- **Stock received.** Invoice number and delivery number of each delivery, plus the empty crates collected by the supplier.
+- **Automatic sales calculation.** `sold = (opening + received) - closing`, `value = sold x price`.
+- **Empties (crates).** Glass bottles (200ml, 300ml, 500ml): `empties = all glass crates sold`, and empties in store = opening empties + empties - empties collected.
 - **Daily expenses.** Fuel, lunch, offloading, M-Pesa transaction costs and others.
 - **Money received.** `money received = sales value - expenses`, calculated automatically per day and per month.
 - **Products and prices.** The owner manages the product list and selling prices.
@@ -25,7 +27,7 @@ Daily stock and money tracking for **Bencyha Enterprises**.
 ## Installation (Laragon)
 
 1. Put the project in `C:\laragon\www\bencyha-enterprises`.
-2. Create the database and import the schema:
+2. Create the database and import the schema (existing databases: run the files in `installation/updates/` in order instead):
    ```
    mysql -uroot -e "CREATE DATABASE bencyha CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
    mysql -uroot bencyha < installation/schema.sql

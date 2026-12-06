@@ -11,6 +11,7 @@
 --   sold           = previous sheet's closing count + received - closing count
 --   sales value    = sold x unit price (price copied onto the count when saved)
 --   money received = total sales value - total expenses
+--   empties in store = opening empties + crates sold - empties collected (returnable products)
 
 CREATE TABLE IF NOT EXISTS `users` (
     `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -44,6 +45,7 @@ CREATE TABLE IF NOT EXISTS `products` (
     `id`         INT UNSIGNED  NOT NULL AUTO_INCREMENT,
     `name`       VARCHAR(100)  NOT NULL,
     `unit_price` DECIMAL(10,2) NOT NULL DEFAULT 0,
+    `returnable` TINYINT       NOT NULL DEFAULT 0,  -- glass bottles in returnable crates (empties tracked)
     `sort_order` INT           NOT NULL DEFAULT 0,
     `is_active`  TINYINT       NOT NULL DEFAULT 1,
     PRIMARY KEY (`id`),
@@ -66,9 +68,12 @@ CREATE TABLE IF NOT EXISTS `stock_counts` (
     `id`         INT UNSIGNED  NOT NULL AUTO_INCREMENT,
     `sheet_id`   INT UNSIGNED  NOT NULL,
     `product_id` INT UNSIGNED  NOT NULL,
+    `opening`    DECIMAL(10,2) NULL,                -- keyed in on the first sheet only; later sheets use the previous closing
     `received`   DECIMAL(10,2) NOT NULL DEFAULT 0,  -- halves allowed (2.5 packs)
     `closing`    DECIMAL(10,2) NOT NULL DEFAULT 0,
     `unit_price` DECIMAL(10,2) NOT NULL DEFAULT 0,
+    `empties_opening`   DECIMAL(10,2) NULL,          -- first sheet only (returnable products)
+    `empties_collected` DECIMAL(10,2) NOT NULL DEFAULT 0, -- empty crates taken by the supplier
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_stock_counts_sheet_product` (`sheet_id`, `product_id`),
     KEY `idx_stock_counts_product` (`product_id`),
@@ -85,6 +90,18 @@ CREATE TABLE IF NOT EXISTS `sheet_expenses` (
     PRIMARY KEY (`id`),
     KEY `idx_sheet_expenses_sheet` (`sheet_id`),
     CONSTRAINT `fk_sheet_expenses_sheet` FOREIGN KEY (`sheet_id`) REFERENCES `stock_sheets` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Delivery documents of the stock received on a day
+CREATE TABLE IF NOT EXISTS `sheet_deliveries` (
+    `id`              INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `sheet_id`        INT UNSIGNED NOT NULL,
+    `invoice_number`  VARCHAR(50)  NOT NULL DEFAULT '',
+    `delivery_number` VARCHAR(50)  NOT NULL DEFAULT '',
+    `note`            VARCHAR(255) NOT NULL DEFAULT '',
+    PRIMARY KEY (`id`),
+    KEY `idx_sheet_deliveries_sheet` (`sheet_id`),
+    CONSTRAINT `fk_sheet_deliveries_sheet` FOREIGN KEY (`sheet_id`) REFERENCES `stock_sheets` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- CodeIgniter database sessions
@@ -107,3 +124,6 @@ INSERT IGNORE INTO `products` (`name`, `unit_price`, `sort_order`) VALUES
     ('400ml Predator', 0, 120), ('400ml Predator Mayhem', 650, 130), ('400ml Powerplay', 650, 140), ('400ml Charged', 0, 150),
     ('Monster 4-Pack', 800, 160), ('Monster Carton', 4800, 170),
     ('500ml Keringet', 1715, 180), ('1 Litre Keringet', 950, 190), ('18.9 Litre Keringet', 575, 200);
+
+-- Glass bottles in returnable crates
+UPDATE `products` SET `returnable` = 1 WHERE `name` IN ('200ml', '300ml', '500ml');

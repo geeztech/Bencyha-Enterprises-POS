@@ -2,12 +2,13 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Daily stock sheets with their counts and expenses.
+ * Daily stock sheets with their counts, expenses and delivery documents.
  */
 class Sheet_model extends MY_Model
 {
-    const COUNTS_TABLE   = 'stock_counts';
-    const EXPENSES_TABLE = 'sheet_expenses';
+    const COUNTS_TABLE     = 'stock_counts';
+    const EXPENSES_TABLE   = 'sheet_expenses';
+    const DELIVERIES_TABLE = 'sheet_deliveries';
 
     protected $table    = 'stock_sheets';
     protected $fillable = array('sheet_date', 'notes', 'entered_by', 'entered_by_name', 'created_at', 'updated_at');
@@ -17,21 +18,38 @@ class Sheet_model extends MY_Model
         return $this->find_by('sheet_date', $date);
     }
 
-    /** The latest sheet before $date, or NULL. */
-    public function previous_before($date)
+    /** Whether any sheet exists before $date. */
+    public function has_sheet_before($date)
     {
-        return $this->db->where('sheet_date <', $date)->order_by('sheet_date', 'DESC')->limit(1)
-            ->get($this->table)->row_array() ?: NULL;
+        return $this->db->where('sheet_date <', $date)->count_all_results($this->table) > 0;
     }
 
-    /** Sheets between two dates (inclusive), oldest first. */
-    public function between($from, $to)
+    /** Sheets up to $to (inclusive), oldest first. */
+    public function up_to($to)
     {
-        return $this->db->where('sheet_date >=', $from)->where('sheet_date <=', $to)
-            ->order_by('sheet_date', 'ASC')->get($this->table)->result_array();
+        return $this->db->where('sheet_date <=', $to)->order_by('sheet_date', 'ASC')->get($this->table)->result_array();
     }
 
-    /** product_id => count row */
+    /**
+     * Rows of a child table for many sheets, grouped: sheet_id => rows.
+     *
+     * @param string $table COUNTS_TABLE, EXPENSES_TABLE or DELIVERIES_TABLE
+     * @param int[]  $sheet_ids
+     */
+    public function children($table, array $sheet_ids)
+    {
+        $grouped = array_fill_keys($sheet_ids, array());
+        if (empty($sheet_ids)) {
+            return $grouped;
+        }
+        $rows = $this->db->where_in('sheet_id', $sheet_ids)->order_by('id', 'ASC')->get($table)->result_array();
+        foreach ($rows as $row) {
+            $grouped[(int) $row['sheet_id']][] = $row;
+        }
+        return $grouped;
+    }
+
+    /** product_id => count row, for one sheet. */
     public function counts($sheet_id)
     {
         $counts = array();
@@ -41,29 +59,16 @@ class Sheet_model extends MY_Model
         return $counts;
     }
 
-    /** product_id => closing count */
-    public function closing_counts($sheet_id)
-    {
-        return array_map(function ($row) {
-            return (float) $row['closing'];
-        }, $this->counts($sheet_id));
-    }
-
-    public function expenses($sheet_id)
-    {
-        return $this->db->order_by('id', 'ASC')
-            ->get_where(self::EXPENSES_TABLE, array('sheet_id' => $sheet_id))->result_array();
-    }
-
     /**
      * Create or replace the sheet of a date in one transaction.
      *
-     * @param array $counts   product_id => [received, closing, unit_price]
-     * @param array $expenses rows of [category, amount, note]
-     * @param array $author   users row
+     * @param array $counts     product_id => count columns
+     * @param array $expenses   rows of [category, amount, note]
+     * @param array $deliveries rows of [invoice_number, delivery_number, note]
+     * @param array $author     users row
      * @return int|false Sheet ID
      */
-    public function save_day($date, array $counts, array $expenses, array $author, $notes)
+    public function save_day($date, array $counts, array $expenses, array $deliveries, array $author, $notes)
     {
         $now   = date('Y-m-d H:i:s');
         $sheet = $this->find_by_date($date);
@@ -79,8 +84,9 @@ class Sheet_model extends MY_Model
         if ($sheet) {
             $sheet_id = (int) $sheet['id'];
             $this->update($sheet_id, $values);
-            $this->db->delete(self::COUNTS_TABLE, array('sheet_id' => $sheet_id));
-            $this->db->delete(self::EXPENSES_TABLE, array('sheet_id' => $sheet_id));
+            foreach (array(self::COUNTS_TABLE, self::EXPENSES_TABLE, self::DELIVERIES_TABLE) as $table) {
+                $this->db->delete($table, array('sheet_id' => $sheet_id));
+            }
         } else {
             $sheet_id = $this->create(array_merge($values, array('sheet_date' => $date, 'created_at' => $now)));
         }
@@ -90,6 +96,9 @@ class Sheet_model extends MY_Model
         }
         foreach ($expenses as $expense) {
             $this->db->insert(self::EXPENSES_TABLE, array_merge($expense, array('sheet_id' => $sheet_id)));
+        }
+        foreach ($deliveries as $delivery) {
+            $this->db->insert(self::DELIVERIES_TABLE, array_merge($delivery, array('sheet_id' => $sheet_id)));
         }
 
         $this->db->trans_complete();

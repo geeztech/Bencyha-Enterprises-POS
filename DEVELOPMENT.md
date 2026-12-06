@@ -42,9 +42,14 @@ installation/nginx/         Nginx configs (Nginx ignores .htaccess)
 
 ## Business rules
 
-- `sold = previous sheet's closing + received - closing`; `value = sold x unit_price`; `money received = sales - expenses`.
-- Only raw counts are stored; everything else is recalculated on read, so fixing an earlier day fixes the next.
-- The first sheet ever is the starting count (no sales). A missing count on the previous sheet counts as 0.
+- `sold = (opening + received) - closing`; `value = sold x price`; `money received = value of sales - expenses`.
+- Opening = previous sheet's closing; on the very first sheet opening stock and opening empties are typed in.
+- Returnable products (`products.returnable`, glass 200ml/300ml/500ml): `empties = all glass crates sold`,
+  `empties in store = opening empties + empties - empties collected by the supplier` (balance carried day to day).
+- Stock received is documented per day in `sheet_deliveries` (invoice number, delivery number, note).
+- Only what staff key in is stored; `Daily_stock_service::calculate_days()` walks all sheets in date order
+  (bulk queries), so fixing an earlier day fixes every later day.
+- Test against a copy: `DB_DATABASE=bencyha_test php -S 127.0.0.1:8091 index.php` (never test on the live `bencyha` data).
 - Each count stores the product price at save time; re-saving a day applies current prices.
 - Quantities may be halves (DECIMAL(10,2), validated as N or N.5), e.g. half a pack of 500ml Dasani.
 - Existing databases: run `installation/updates/*.sql` in order after updating the code.
