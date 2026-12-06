@@ -39,6 +39,18 @@ Daily stock and money tracking for **Bencyha Enterprises**.
 4. Open the site. The first visit shows **Set up**: create the owner account there.
 5. As the owner, set the selling prices under **Products & Prices**, then add employees under **Employees**.
 
+## Sharing a link (phones, WhatsApp)
+
+To open the app from other phones while it runs on this PC, start a Cloudflare quick tunnel:
+
+```
+C:\laragon\bin\cloudflared\cloudflared.exe tunnel --url http://localhost:80
+```
+
+It prints a link like `https://random-words.trycloudflare.com` - send that link. The Nginx site already answers
+for `*.trycloudflare.com`. The link works only while this PC is on with Laragon running, and changes each time the
+tunnel restarts. For a permanent address, host the app on a web host.
+
 Settings are in `application/config/app.php` (business name, currency, expense types, how many days back
 employees may edit). Database credentials come from the environment variables `DB_HOST`, `DB_USERNAME`,
 `DB_PASSWORD`, `DB_DATABASE` (defaults: localhost, root, no password, bencyha). In production also set

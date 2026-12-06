@@ -8,7 +8,11 @@ $config['base_url'] = getenv('APP_URL') ?: call_user_func(function () {
     if ( ! preg_match('/^[a-z0-9.\-]+(:\d+)?$/i', $host)) {
         $host = 'localhost';
     }
-    $scheme = ( ! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https://' : 'http://';
+    // Behind a local HTTPS tunnel (Cloudflare) the proxy tells us the original scheme.
+    $from_local_proxy = isset($_SERVER['REMOTE_ADDR']) && in_array($_SERVER['REMOTE_ADDR'], array('127.0.0.1', '::1'), TRUE);
+    $https = ( ! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || ($from_local_proxy && isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+    $scheme = $https ? 'https://' : 'http://';
     $path   = isset($_SERVER['SCRIPT_NAME']) ? rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/') . '/' : '/';
     return $scheme . $host . $path;
 });
@@ -66,4 +70,6 @@ $config['csrf_exclude_uris'] = array();
 $config['compress_output']    = FALSE;
 $config['time_reference']     = 'local';
 $config['rewrite_short_tags'] = FALSE;
-$config['proxy_ips']          = '';
+// Requests through the local tunnel arrive from 127.0.0.1; trust its X-Forwarded-For
+// so the login history records the visitor's real address.
+$config['proxy_ips']          = '127.0.0.1,::1';
