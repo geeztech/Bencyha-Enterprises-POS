@@ -153,3 +153,6 @@ if (document.body.hasAttribute('data-auto-print')) {
         window.print();
     });
 }
+
+// Every password box gets a "Show password" tick box to see what was typed.
+document.querySelectorAll('input[type=password]').forEach(function (box) { box.insertAdjacentHTML('afterend', '<label class="small muted"><input type="checkbox" style="display:inline;width:auto;margin-right:6px"> Show password</label>'); box.nextElementSibling.firstChild.onchange = function () { box.type = this.checked ? 'text' : 'password'; }; });
