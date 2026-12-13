@@ -17,7 +17,7 @@ $date  = $report['date'];
         </div>
         <div class="actions no-print">
             <?php if ($can_edit): ?><a class="btn btn-primary" href="<?php echo e(site_url('daily-stock/entry/' . $date)); ?>">Edit</a><?php endif; ?>
-            <button type="button" class="btn js-print">Print</button>
+            <a class="btn" href="<?php echo e(site_url('daily-stock/sale-out/' . $date)); ?>" target="_blank">Print sale out</a>
             <?php if ($is_owner): ?>
                 <button type="button" class="btn btn-danger js-delete" data-url="<?php echo e(site_url('daily-stock/delete/' . $date)); ?>" data-confirm="Delete the whole sheet of <?php echo e(long_date($date)); ?>?">Delete</button>
             <?php endif; ?>

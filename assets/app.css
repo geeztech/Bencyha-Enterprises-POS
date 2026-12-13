@@ -121,3 +121,18 @@ body.guest { display: flex; flex-direction: column; align-items: center; justify
 }
 .badge-info { background: #e3f2fd; color: var(--blue); }
 .stat.amber { border-top-color: var(--amber); }
+
+/* Printable documents (Daily Sale Out) */
+.print-sheet { max-width: 960px; margin: 0 auto; padding: 20px; background: #fff; font-size: 13px; }
+.print-sheet .no-print { display: none; }
+.print-sheet .print-toolbar { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+.print-header { text-align: center; border-bottom: 2px solid var(--green); margin-bottom: 14px; padding-bottom: 8px; }
+.print-header h1 { margin: 0; color: var(--green); font-size: 1.5rem; }
+.print-header h2 { margin: 4px 0 0; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; }
+.print-sheet .card { border: 0; padding: 0; margin-bottom: 14px; }
+.print-sheet .stat-value { font-size: 1.15rem; }
+.signatures { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; margin-top: 36px; font-size: .9rem; }
+@media print {
+    .print-sheet { padding: 0; max-width: none; }
+    .print-sheet .card, .print-sheet tr { break-inside: avoid; }
+}

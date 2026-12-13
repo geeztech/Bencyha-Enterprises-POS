@@ -22,7 +22,7 @@
     </div>
     <?php if ($today['sheet']): ?>
         <p class="muted">Keyed in by <?php echo e($today['sheet']['entered_by_name']); ?> at <?php echo e(date('H:i', strtotime($today['sheet']['updated_at']))); ?>.
-            <a href="<?php echo e(site_url('daily-stock/view/' . $today['date'])); ?>">Open report</a></p>
+            <a href="<?php echo e(site_url('daily-stock/view/' . $today['date'])); ?>">Open report</a> &middot; <a href="<?php echo e(site_url('daily-stock/sale-out/' . $today['date'])); ?>" target="_blank">Print sale out</a></p>
         <?php echo partial('totals', array('totals' => $today['totals'])); ?>
     <?php else: ?>
         <p class="muted">Today's stock has not been keyed in yet.</p>

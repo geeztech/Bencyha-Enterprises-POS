@@ -146,3 +146,10 @@
         }
     });
 })();
+
+// Printable documents (layouts/print.php) open the print dialog by themselves.
+if (document.body.hasAttribute('data-auto-print')) {
+    window.addEventListener('load', function () {
+        window.print();
+    });
+}

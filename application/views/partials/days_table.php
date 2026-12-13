@@ -27,7 +27,7 @@
                 <td class="num"><?php echo e(qty($day['totals']['empties'])); ?></td>
                 <td class="num"><?php echo e(qty($day['totals']['empties_in_store'])); ?></td>
                 <td><?php echo e($day['entered_by']); ?></td>
-                <td><a href="<?php echo e(site_url('daily-stock/view/' . $day['date'])); ?>">View</a></td>
+                <td class="actions"><a href="<?php echo e(site_url('daily-stock/view/' . $day['date'])); ?>">View</a> <a href="<?php echo e(site_url('daily-stock/sale-out/' . $day['date'])); ?>" target="_blank">Print</a></td>
             </tr>
         <?php endforeach; ?>
         </tbody>

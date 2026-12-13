@@ -82,17 +82,31 @@ class Daily_stock extends Authenticated_Controller
     /** Calculated report of a date. */
     public function view($date = NULL)
     {
+        $this->render('daily_stock/view', 'Daily Report', $this->report_data($date));
+    }
+
+    /** The same report as a printable Daily Sale Out (opens the print dialog). */
+    public function sale_out($date = NULL)
+    {
+        $this->render('daily_stock/view', 'Daily Sale Out', $this->report_data($date), 'print');
+    }
+
+    /**
+     * View data for the report of a date; back to the list when nothing was keyed in.
+     */
+    private function report_data($date)
+    {
         $date   = is_valid_date($date) ? $date : date('Y-m-d');
         $report = $this->daily_stock_service->report($date);
         if ( ! $report['sheet']) {
             $this->redirect_with_flash(self::ROUTE, 'Nothing has been keyed in for ' . long_date($date), self::FLASH_ERROR);
         }
 
-        $this->render('daily_stock/view', 'Daily Report', array(
+        return array(
             'report'             => $report,
             'expense_categories' => $this->daily_stock_service->expense_categories(),
             'can_edit'           => $this->can_edit($date),
-        ));
+        );
     }
 
     public function delete($date = NULL)
