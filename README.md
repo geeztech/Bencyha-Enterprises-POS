@@ -1,6 +1,6 @@
 # Bencyha Enterprises
 
-Daily stock and money tracking for **Bencyha Enterprises**.
+Daily stock and money tracking for **Bencyha Enterprises**: a POS for selling Coca-Cola beverages, intended for depots.
 
 **Author:** Cynthia Akhangwa (techCynthia)
 **Contact:** [milliecynthia518@gmail.com](mailto:milliecynthia518@gmail.com)
