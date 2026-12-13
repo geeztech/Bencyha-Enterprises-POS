@@ -74,3 +74,25 @@ if ( ! function_exists('qty')) {
         return floor($quantity) == $quantity ? number_format($quantity) : rtrim(rtrim(number_format($quantity, 2), '0'), '.');
     }
 }
+
+if ( ! function_exists('cell_text')) {
+    /**
+     * Display text of a statement cell (['v' => value, 's' => style]).
+     */
+    function cell_text(array $cell)
+    {
+        $value = $cell['v'];
+        switch ($cell['s']) {
+            case 'money': case 'input': case 'total':
+                return round((float) $value, 2) == 0 ? '-' : number_format((float) $value, 2);
+            case 'pct': case 'total_pct':
+                return number_format((float) $value * 100, 1) . '%';
+            case 'qty': case 'total_qty':
+                return qty($value);
+            case 'int':
+                return number_format((float) $value);
+            default:
+                return (string) $value;
+        }
+    }
+}

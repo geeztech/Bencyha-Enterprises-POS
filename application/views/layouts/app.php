@@ -13,6 +13,7 @@ $menu = array(
     array('dashboard',         'Dashboard',          FALSE, array()),
     array('daily-stock/entry', 'Key In Daily Stock', FALSE, array('daily-stock/entry/')),
     array('daily-stock',       'Daily Reports',      FALSE, array('daily-stock/view/', 'daily-stock/index')),
+    array('pnl',               'Profit & Loss',      TRUE,  array('pnl/')),
     array('products',          'Products & Prices',  TRUE,  array('products/')),
     array('employees',         'Employees',          TRUE,  array('employees/')),
     array('login-history',     'Login History',      TRUE,  array()),

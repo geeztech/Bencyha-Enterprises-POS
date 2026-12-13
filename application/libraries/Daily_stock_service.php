@@ -75,6 +75,38 @@ class Daily_stock_service
     }
 
     /**
+     * Totals of a period for the monthly P&L: units sold and sales value per
+     * product (product_id => [sold, value]) and expenses per daily category.
+     */
+    public function period_totals($from, $to)
+    {
+        $products = array();
+        $expenses = array();
+        $days     = 0;
+
+        foreach ($this->calculate_days($to) as $date => $day) {
+            if ($date < $from) {
+                continue;
+            }
+            $days++;
+            foreach ($day['lines'] as $line) {
+                $id = $line['product_id'];
+                if ( ! isset($products[$id])) {
+                    $products[$id] = array('sold' => 0.0, 'value' => 0.0);
+                }
+                $products[$id]['sold']  += (float) $line['sold'];
+                $products[$id]['value'] += $line['value'];
+            }
+            foreach ($day['expenses'] as $expense) {
+                $category = $expense['category'];
+                $expenses[$category] = (isset($expenses[$category]) ? $expenses[$category] : 0.0) + (float) $expense['amount'];
+            }
+        }
+
+        return array('products' => $products, 'expenses' => $expenses, 'days' => $days);
+    }
+
+    /**
      * Save the sheet of a date. Each count stores the current price, so later
      * price changes do not alter past days (re-saving a day applies new prices).
      * Opening stock and opening empties are only kept on the first sheet.

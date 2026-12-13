@@ -8,8 +8,11 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 */
 $config['business_name'] = 'Bencyha Enterprises';
 $config['app_name']      = 'Bencyha Enterprises';
-$config['app_version']   = '1.2.0';
+$config['app_version']   = '1.3.0';
 $config['currency']      = 'Ksh';
+
+// Shown on the monthly Profit & Loss statement (Distributor Account Number)
+$config['distributor_account_number'] = '';
 
 $config['app_author']        = 'Cynthia Akhangwa';
 $config['app_author_handle'] = 'techCynthia';

@@ -136,3 +136,18 @@ body.guest { display: flex; flex-direction: column; align-items: center; justify
     .print-sheet { padding: 0; max-width: none; }
     .print-sheet .card, .print-sheet tr { break-inside: avoid; }
 }
+
+/* Products form: pack details */
+.field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px 0; margin: 0 0 12px; }
+.field-row legend { padding: 0 6px; font-size: .85rem; color: var(--muted); }
+
+/* Profit & Loss statement (cell styles match the Excel download) */
+.pnl-sheet { font-size: .85rem; border-collapse: collapse; }
+.pnl-sheet td { padding: 4px 8px; border-bottom: 1px solid #eef1f3; white-space: nowrap; }
+.pnl-sheet td:empty { border-bottom: 0; }
+.pnl-sheet .cell-header { background: #e02127; color: #fff; font-weight: 700; text-align: center; white-space: normal; }
+.pnl-sheet .cell-label { background: #44546a; color: #fff; font-weight: 700; }
+.pnl-sheet .cell-input { background: #fce4d6; }
+.pnl-sheet .cell-bold, .pnl-sheet .cell-total, .pnl-sheet .cell-total_pct, .pnl-sheet .cell-total_qty { font-weight: 700; }
+.pnl-sheet .cell-money, .pnl-sheet .cell-input, .pnl-sheet .cell-total, .pnl-sheet .cell-pct, .pnl-sheet .cell-total_pct,
+.pnl-sheet .cell-qty, .pnl-sheet .cell-total_qty, .pnl-sheet .cell-int { text-align: right; }

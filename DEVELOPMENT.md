@@ -27,7 +27,10 @@ application/
        MY_Model.php              table, fillable whitelist, all/find/find_by/create/update/delete/value_taken
   libraries/Auth.php        login (username + password_hash), logout, login history, roles owner|employee
   libraries/Daily_stock_calculator.php   the money rules, pure PHP (no DB)
-  libraries/Daily_stock_service.php      report(date), summary(from, to), save(), delete()
+  libraries/Daily_stock_service.php      report(date), summary(from, to), period_totals(from, to), save(), delete()
+  libraries/Pnl_statement.php            monthly P&L as a grid of cells (value + style + Excel formula)
+  libraries/Xlsx_writer.php              writes that grid as an editable .xlsx (ZipArchive, no dependencies)
+  config/pnl.php                         P&L cost lines, which daily expense feeds each line, vehicles
   models/                   User, Login_history, Product, Sheet (stock_sheets + stock_counts + sheet_expenses)
   controllers/              Login (login, logout, first-run setup), Dashboard, Daily_stock, Products,
                             Employees, Login_history, Account
@@ -56,6 +59,11 @@ installation/nginx/         Nginx configs (Nginx ignores .htaccess)
 - Employees may edit today and `employee_days_back` days before; the owner any past date; only the owner deletes.
 - Products used on a sheet are hidden, never deleted. There must always be one active owner.
 - Dates use Africa/Nairobi (set in `index.php`), not the PC clock.
+- Monthly P&L (`pnl`, owner only): volume = cases sold in the month; gross revenue = sales value; gross margin =
+  cases x `products.margin_per_case`; COGS = gross revenue - gross margin; total rev = gross revenue - discounts;
+  net margin = (total rev - COGS) - operating expenses; EBIT = net margin - directors salaries. Monthly figures live in
+  `monthly_costs` (one row per line key); lines linked to a daily expense category add that month's daily total.
+  The page and the Excel download come from the same `Pnl_statement` rows, so they always match.
 
 ## Conventions
 

@@ -46,6 +46,9 @@ CREATE TABLE IF NOT EXISTS `products` (
     `name`       VARCHAR(100)  NOT NULL,
     `unit_price` DECIMAL(10,2) NOT NULL DEFAULT 0,
     `returnable` TINYINT       NOT NULL DEFAULT 0,  -- glass bottles in returnable crates (empties tracked)
+    `bottles_per_case` INT UNSIGNED NOT NULL DEFAULT 0,  -- pack details for the monthly P&L
+    `ml_per_bottle`    INT UNSIGNED NOT NULL DEFAULT 0,
+    `margin_per_case`  DECIMAL(10,2) NOT NULL DEFAULT 0,  -- distributor margin per case sold
     `sort_order` INT           NOT NULL DEFAULT 0,
     `is_active`  TINYINT       NOT NULL DEFAULT 1,
     PRIMARY KEY (`id`),
@@ -104,6 +107,14 @@ CREATE TABLE IF NOT EXISTS `sheet_deliveries` (
     CONSTRAINT `fk_sheet_deliveries_sheet` FOREIGN KEY (`sheet_id`) REFERENCES `stock_sheets` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Costs keyed in once a month on the P&L page (lines in application/config/pnl.php)
+CREATE TABLE IF NOT EXISTS `monthly_costs` (
+    `month`    CHAR(7)       NOT NULL,  -- YYYY-MM
+    `line_key` VARCHAR(40)   NOT NULL,
+    `amount`   DECIMAL(12,2) NOT NULL DEFAULT 0,
+    PRIMARY KEY (`month`, `line_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- CodeIgniter database sessions
 CREATE TABLE IF NOT EXISTS `ci_sessions` (
     `id`         VARCHAR(128) NOT NULL,
@@ -127,3 +138,19 @@ INSERT IGNORE INTO `products` (`name`, `unit_price`, `sort_order`) VALUES
 
 -- Glass bottles in returnable crates
 UPDATE `products` SET `returnable` = 1 WHERE `name` IN ('200ml', '300ml', '500ml');
+
+-- Pack details from the distributor P&L template (only filled where still empty;
+-- the owner completes the rest on the Products page).
+UPDATE `products` p
+JOIN (
+    SELECT '200ml' AS name, 24 AS bottles, 200 AS ml, 35 AS margin
+    UNION ALL SELECT '300ml', 24, 300, 55
+    UNION ALL SELECT '500ml', 24, 500, 65
+    UNION ALL SELECT '350ml PET', 24, 350, 51
+    UNION ALL SELECT '1 Litre PET', 12, 1000, 72
+    UNION ALL SELECT '1 Litre Keringet', 12, 1000, 122
+    UNION ALL SELECT '18.9 Litre Keringet', 1, 18900, 125.4
+) t ON t.name = p.name
+SET p.bottles_per_case = IF(p.bottles_per_case = 0, t.bottles, p.bottles_per_case),
+    p.ml_per_bottle    = IF(p.ml_per_bottle = 0, t.ml, p.ml_per_bottle),
+    p.margin_per_case  = IF(p.margin_per_case = 0, t.margin, p.margin_per_case);

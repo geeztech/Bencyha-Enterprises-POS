@@ -4,7 +4,7 @@ Daily stock and money tracking for **Bencyha Enterprises**: a POS for selling Co
 
 **Author:** Cynthia Akhangwa (techCynthia)
 **Contact:** [milliecynthia518@gmail.com](mailto:milliecynthia518@gmail.com)
-**Version:** 1.2.0
+**Version:** 1.3.0
 
 ## What it does
 
@@ -16,7 +16,9 @@ Daily stock and money tracking for **Bencyha Enterprises**: a POS for selling Co
 - **Empties (crates).** Glass bottles (200ml, 300ml, 500ml): `empties = all glass crates sold`, and empties in store = opening empties + empties - empties collected.
 - **Daily expenses.** Fuel, lunch, offloading, M-Pesa transaction costs and others.
 - **Money received.** `money received = sales value - expenses`, calculated automatically per day and per month.
-- **Products and prices.** The owner manages the product list and selling prices.
+- **Products and prices.** The owner manages the product list, selling prices and pack details (bottles per case, ml per bottle, margin per case).
+- **Printable Daily Sale Out.** One click prints the day's report with signature lines.
+- **Monthly Profit & Loss.** Built automatically from the daily sheets (cases sold, revenue, margin, daily expenses) plus the costs keyed in once a month (salaries, rent, discounts, vehicle replacement...). Download it as an editable Excel workbook whose formulas recalculate.
 
 ## Requirements
 
